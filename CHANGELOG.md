@@ -4,6 +4,23 @@ All notable changes to Rupor are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.8.4] — 2026-11-29
+
+### Changed
+
+- **AI cleanup fixes clearly misheard words.** When recognition turns a word into a
+  similar-sounding one that makes no sense in the sentence, and the context makes it clear what
+  you said, the cleanup puts the right word back. It changes only that word, doesn't rephrase
+  the sentence, and leaves the word alone when it isn't sure.
+
+### Fixed
+
+- **The AI model's comment about its edits was inserted after the text.** Sometimes the model
+  added a sentence like “Removed the fillers “well”, “so” at the start, added a comma. The rest
+  is as is.” after the cleaned dictation. The prompt now forbids that, and Rupor removes such a
+  report from the end of the reply. A sentence you dictated yourself stays, even when it talks
+  about removing or adding something.
+
 ## [0.8.3] — 2026-11-22
 
 ### Added

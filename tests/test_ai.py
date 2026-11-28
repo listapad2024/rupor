@@ -561,6 +561,57 @@ def test_strip_model_notes(out: str, src: str, expected: str) -> None:
     assert ai.strip_model_notes(out, src) == expected
 
 
+# Haiku 5.5, 28.11.2026: отчёт о правках после текста, без метки «Заметка:»
+REPORT_SRC = "ну вот я завтра приду и всё сделаю"
+REPORT_OUT = ("Я завтра приду, и всё сделаю. Удалил паразиты „ну“, „вот“ в начале, добавил "
+              "запятую перед „и“. Остальное оставил как есть…")
+
+
+@pytest.mark.parametrize("out, src, expected", [
+    (REPORT_OUT, REPORT_SRC, "Я завтра приду, и всё сделаю."),
+    # с новой строки, женский род, «Исправлено»
+    ("Созвонимся завтра.\n\nУбрала слово-паразит «короче» и исправила пунктуацию.",
+     "короче созвонимся завтра", "Созвонимся завтра."),
+    ("Созвонимся завтра.\nОстальное без изменений.", "созвонимся завтра", "Созвонимся завтра."),
+    ("We'll ship it today. I removed the filler words and added a comma.",
+     "so um we'll ship it today", "We'll ship it today."),
+    ("We'll ship it today.\n\nThe rest is unchanged.", "we'll ship it today",
+     "We'll ship it today."),
+    # продиктовал сам — остаётся
+    ("Я удалил лишние запятые в отчёте.", "я удалил лишние запятые в отчёте",
+     "Я удалил лишние запятые в отчёте."),
+    ("Отправил отчёт. Добавил в список молоко и хлеб.",
+     "отправил отчёт добавил в список молоко и хлеб",
+     "Отправил отчёт. Добавил в список молоко и хлеб."),
+    # глагол распознан с ошибкой, но фраза — из диктовки
+    ("Проверь отчёт. Добавь в список молоко и хлеб.",
+     "проверь отчёт добась в список молоко и хлеб",
+     "Проверь отчёт. Добавь в список молоко и хлеб."),
+    ("Please fix the typo in the text and add a comma.",
+     "please fix the typo in the text and add a comma",
+     "Please fix the typo in the text and add a comma."),
+    # весь ответ — отчёт: не трогаем (его отсеют другие проверки)
+    ("Удалил паразиты, остальное оставил как есть.", "ну вот",
+     "Удалил паразиты, остальное оставил как есть."),
+    # обычный текст без отчёта
+    ("Слева кнопка, справа текст.", "слева кнопка справа текст", "Слева кнопка, справа текст."),
+])
+def test_strip_self_report(out: str, src: str, expected: str) -> None:
+    assert ai.strip_self_report(out, src) == expected
+
+
+def test_cleanup_drops_self_report(rec: Recorder) -> None:
+    rec.reply = lambda req: or_reply(REPORT_OUT)
+    assert ai.cleanup(REPORT_SRC, "normal", settings(), []).text == "Я завтра приду, и всё сделаю."
+
+
+def test_prompt_forbids_edit_reports_and_restores_misheard_words() -> None:
+    for p in (ai.BASE_PROMPT, ai.BASE_PROMPT_EN):
+        assert "оставил как есть" in p or "Left the rest as is" in p
+    assert "искажённое распознаванием" in ai.BASE_PROMPT
+    assert "clearly misrecognized" in ai.BASE_PROMPT_EN
+
+
 def test_cleanup_drops_model_note(rec: Recorder) -> None:
     rec.reply = lambda req: or_reply("Во-первых, распознать что-то.\n\nЗаметка: список не "
                                      "формировал, «во-первых» нет.")

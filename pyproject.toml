@@ -1,6 +1,6 @@
 [project]
 name = "rupor"
-version = "0.8.3"
+version = "0.8.4"
 description = "Рупор — локальная голосовая диктовка для Windows (ядро)"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -8,6 +8,8 @@ authors = [{ name = "listapad2024" }]
 requires-python = ">=3.12"
 dependencies = [
     "faster-whisper>=1.1",
+    # av 19 убрал у av.open() параметр metadata_errors, а faster_whisper.decode_audio его передаёт
+    "av>=11,<19",
     "sounddevice>=0.5",
     "numpy>=1.26",
     "pystray>=0.19",
